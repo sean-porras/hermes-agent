@@ -18,6 +18,11 @@ CLAIM_TTL_INACTIVITY_HEADROOM = 3
 # Every manual-run surface (cronjob tool, `hermes cron run`, gateway /cron run, console) refuses a
 # paused/disabled job with this text; resuming stays an explicit operator action.
 NOT_RUNNABLE_ERROR = "Job is paused/disabled; resume it before running."
+# Built-in cron dispatcher tick. Measured on the fleet 2026-12-28 (13,973 terminal executions in
+# 16 profile stores, claimed_at - scheduled_instant): median 37.98 s, p90 59.83 s at a 60 s tick.
+# A tick is a poll, not a job run; 15 s bounds dispatch lag to the tick period. The gateway
+# housekeeping loop keeps its own 60 s interval (gateway/run.py) so chores are not run 4x as often.
+TICKER_INTERVAL_SECONDS = 15
 
 
 def is_recurring(job: dict) -> bool:

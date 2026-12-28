@@ -828,3 +828,19 @@ def test_multiplex_ticker_reenumerates_profiles_each_cycle(tmp_path):
 
     assert not thread.is_alive()
     assert str(gamma) in ticked, ticked
+
+
+def test_builtin_ticker_default_interval_is_15s():
+    """I4: the built-in dispatcher tick is 15 s (measured median dispatch lag 37.98 s / p90
+    59.83 s at 60 s). One constant drives the provider loops and the heartbeat staleness bound
+    (hermes_cli/cron.py: TICKER_INTERVAL_SECONDS * 3 + 20). The gateway housekeeping thread keeps
+    its own separate 60 s default in gateway/run.py so chores are not run 4x as often."""
+    import inspect
+    from cron.constants import TICKER_INTERVAL_SECONDS
+    from cron import jobs as cron_jobs
+    from cron.scheduler_provider import CronScheduler, InProcessCronScheduler
+
+    assert TICKER_INTERVAL_SECONDS == 15
+    assert cron_jobs.TICKER_INTERVAL_SECONDS == TICKER_INTERVAL_SECONDS
+    assert inspect.signature(InProcessCronScheduler.start).parameters["interval"].default == 15
+    assert inspect.signature(CronScheduler.start).parameters["interval"].default == 15

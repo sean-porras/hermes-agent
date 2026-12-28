@@ -14,6 +14,8 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
+from cron.constants import TICKER_INTERVAL_SECONDS
+
 logger = logging.getLogger(__name__)
 
 # Cap for exponential tick backoff during fd exhaustion (interval doubled per failure).
@@ -22,7 +24,7 @@ DEFAULT_MISFIRE_GRACE_MINUTES = 10
 
 
 # Cap for the exponential tick backoff applied while consecutive ticks fail with fd exhaustion
-# (EMFILE/ENFILE, #87644). Base is the tick interval (60s by default); each consecutive EMFILE failure
+# (EMFILE/ENFILE, #87644). Base is the tick interval (TICKER_INTERVAL_SECONDS); each consecutive EMFILE failure
 # doubles the wait, capped here so a still-alive-but-exhausted gateway never sleeps longer than this between
 # recovery attempts.
 def _backoff_wait_seconds(interval: float, consecutive_failures: int) -> float:
@@ -149,7 +151,7 @@ class CronScheduler(ABC):
     @abstractmethod
     def start(
         self, stop_event: threading.Event, *, adapters: Any = None, loop: Any = None,
-        interval: int = 60,
+        interval: int = TICKER_INTERVAL_SECONDS,
     ) -> None:
         """Begin firing due jobs. Built-in BLOCKS until stop_event is set (run in a daemon thread);
         an external provider may return immediately but must still honor stop_event."""
@@ -540,7 +542,7 @@ def disarm_external_schedules(provider: CronScheduler, homes) -> None:
 
 
 class InProcessCronScheduler(CronScheduler):
-    """Default in-process 60s ticker; ``start()`` blocks until ``stop_event``. ``can_dispatch`` is
+    """Default in-process ticker (``TICKER_INTERVAL_SECONDS``); ``start()`` blocks until ``stop_event``. ``can_dispatch`` is
     an optional drain gate; skipped ticks leave due jobs intact for the next allowed tick."""
 
     @property
@@ -548,7 +550,7 @@ class InProcessCronScheduler(CronScheduler):
         return "builtin"
 
     def start(
-        self, stop_event, *, adapters=None, loop=None, interval=60, can_dispatch=None,
+        self, stop_event, *, adapters=None, loop=None, interval=TICKER_INTERVAL_SECONDS, can_dispatch=None,
         profile_homes=None, profile_adapters=None, default_profile=None, profile_gate=None,
         profile_bot_platforms=None,
     ):
@@ -649,7 +651,7 @@ class InProcessCronScheduler(CronScheduler):
             stop_event.wait(max(0.0, next_tick - now))
 
     def _start_multiplex(
-        self, stop_event, *, profile_homes, adapters=None, loop=None, interval=60,
+        self, stop_event, *, profile_homes, adapters=None, loop=None, interval=TICKER_INTERVAL_SECONDS,
         can_dispatch=None, profile_adapters=None, default_profile=None, profile_gate=None,
         profile_bot_platforms=None,
     ):

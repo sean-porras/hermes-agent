@@ -97,7 +97,7 @@ def _gateway_owns_cron(name: str, home) -> bool:
     return owned and not owner_is_sessions_only(Path(home))
 
 
-def _start_desktop_cron_ticker(stop_event: threading.Event, interval: int = 60) -> None:
+def _start_desktop_cron_ticker(stop_event: threading.Event, interval: int | None = None) -> None:
     """Tick the cron scheduler from inside a Desktop-owned dashboard backend.
 
     ``is_desktop_owned_backend`` holds for the SSH remote spawn (``serve
@@ -116,7 +116,11 @@ def _start_desktop_cron_ticker(stop_event: threading.Event, interval: int = 60) 
     sleeping profile could be idle" — community report, Aug 2026).
     """
     from cron.scheduler_provider import InProcessCronScheduler, effective_cron_scheduler
+    from cron.constants import TICKER_INTERVAL_SECONDS
     from hermes_constants import get_hermes_home, profile_name_for_home
+
+    if interval is None:
+        interval = TICKER_INTERVAL_SECONDS
 
     provider = effective_cron_scheduler()
     own_home = Path(get_hermes_home())

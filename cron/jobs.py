@@ -32,7 +32,10 @@ from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from agent.deadline import poll_until
 from hermes_constants import get_hermes_home
-from cron.constants import CLAIM_TTL_INACTIVITY_HEADROOM, FIRE_CLAIM_SKEW_SECONDS, FIRE_CLAIM_TTL_SECONDS
+from cron.constants import (
+    CLAIM_TTL_INACTIVITY_HEADROOM, FIRE_CLAIM_SKEW_SECONDS, FIRE_CLAIM_TTL_SECONDS,
+    TICKER_INTERVAL_SECONDS,
+)
 from cron.env_settings import cron_env_setting
 from cron.jobs_invariants import _validate_job_mode_invariants, validate_pause_options, validate_schedule_knobs
 from cron.jobs_tristate import normalize_catch_up as _normalize_catch_up, normalize_wrap_response
@@ -99,7 +102,8 @@ HERMES_DIR = get_hermes_home().resolve()
 # scope paths with use_cron_store() instead of mutating these process-wide.
 CRON_DIR = HERMES_DIR / "cron"
 JOBS_FILE = CRON_DIR / "jobs.json"
-TICKER_INTERVAL_SECONDS = 60
+# TICKER_INTERVAL_SECONDS is re-exported from cron.constants (one value for the ticker loops and
+# the heartbeat staleness bound in hermes_cli/cron.py).
 
 # In-process lock for load_jobs→modify→save_jobs cycles; without it, parallel tick threads'
 # mark_job_run / advance_next_run calls clobber each other.
